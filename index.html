@@ -86,18 +86,41 @@
         let gameOver = false;
         let gameOverReason = "";
 
-        // Memuat foto IMG_2153.jpeg langsung dari repository
+        // Ganti dengan nama file foto baru yang ada di GitHub kamu
         const nadhifImg = new Image();
-        let hasPhoto = false;
-        nadhifImg.onload = () => { hasPhoto = true; };
-        nadhifImg.src = "IMG_2153.jpeg";
+        let nadhifSprite = null;
 
-        // Karakter Nadhif
+        nadhifImg.onload = () => {
+            // Membuat kanvas sementara untuk menghapus latar hitam agar menyatu dengan game
+            const tempCanvas = document.createElement("canvas");
+            const tempCtx = tempCanvas.getContext("2d");
+            tempCanvas.width = nadhifImg.width;
+            tempCanvas.height = nadhifImg.height;
+            tempCtx.drawImage(nadhifImg, 0, 0);
+
+            const imgData = tempCtx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
+            const data = imgData.data;
+
+            // Ubah piksel hitam pekat menjadi transparan
+            for (let i = 0; i < data.length; i += 4) {
+                const r = data[i];
+                const g = data[i + 1];
+                const b = data[i + 2];
+                if (r < 18 && g < 18 && b < 18) {
+                    data[i + 3] = 0;
+                }
+            }
+            tempCtx.putImageData(imgData, 0, 0);
+            nadhifSprite = tempCanvas;
+        };
+        nadhifImg.src = "GANTI_NAMA_FOTO.png";
+
+        // Ukuran karakter Nadhif utuh (kepala + badan)
         const player = {
-            x: canvas.width / 2 - 34,
-            y: canvas.height - 74,
-            width: 68,
-            height: 68,
+            x: canvas.width / 2 - 42,
+            y: canvas.height - 115,
+            width: 84,
+            height: 110,
             speed: 7,
             dx: 0
         };
@@ -156,11 +179,12 @@
                 let item = items[i];
                 item.y += item.speed;
 
+                // Area tabrakan disesuaikan dengan posisi tubuh Nadhif
                 if (
-                    item.y + item.radius > player.y + 8 &&
-                    item.y - item.radius < player.y + player.height &&
-                    item.x + item.radius > player.x + 8 &&
-                    item.x - item.radius < player.x + player.width - 8
+                    item.y + item.radius > player.y + 15 &&
+                    item.y - item.radius < player.y + player.height - 5 &&
+                    item.x + item.radius > player.x + 15 &&
+                    item.x - item.radius < player.x + player.width - 15
                 ) {
                     if (item.type === "coin") {
                         score += 10;
@@ -197,98 +221,67 @@
 
         function drawNadhif() {
             ctx.save();
-            ctx.beginPath();
-            ctx.arc(player.x + player.width / 2, player.y + player.height / 2, player.width / 2, 0, Math.PI * 2);
-            ctx.closePath();
-            ctx.clip();
+            // Efek miring & memantul ringan saat Nadhif bergerak ke kiri/kanan
+            const tilt = (player.dx / player.speed) * 0.12;
+            const bounce = player.dx !== 0 ? Math.sin(Date.now() * 0.025) * 3 : 0;
 
-            if (hasPhoto) {
-                // Otomatis fokus memotong bagian kepala & wajah Nadhif dari IMG_2153.jpeg
-                const cropX = nadhifImg.width * 0.13;
-                const cropY = nadhifImg.height * 0.42;
-                const cropSize = nadhifImg.width * 0.44;
+            ctx.translate(player.x + player.width / 2, player.y + player.height / 2 + bounce);
+            ctx.rotate(tilt);
+
+            if (nadhifSprite) {
+                // Menampilkan foto Nadhif utuh dari kepala sampai celana
+                const sx = nadhifSprite.width * 0.02;
+                const sy = nadhifSprite.height * 0.05;
+                const sw = nadhifSprite.width * 0.96;
+                const sh = nadhifSprite.height * 0.92;
+
                 ctx.drawImage(
-                    nadhifImg,
-                    cropX, cropY, cropSize, cropSize,
-                    player.x, player.y, player.width, player.height
+                    nadhifSprite,
+                    sx, sy, sw, sh,
+                    -player.width / 2, -player.height / 2, player.width, player.height
                 );
             } else {
-                ctx.fillStyle = "#ffeaa7";
-                ctx.fillRect(player.x, player.y, player.width, player.height);
-                ctx.font = "44px Arial";
+                // Tampilan cadangan jika foto belum dimuat
+                ctx.font = "64px Arial";
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
-                ctx.fillText("👦", player.x + player.width / 2, player.y + player.height / 2 + 2);
+                ctx.fillText("🧍‍♂️", 0, 0);
             }
-            ctx.restore();
 
-            ctx.beginPath();
-            ctx.arc(player.x + player.width / 2, player.y + player.height / 2, player.width / 2, 0, Math.PI * 2);
-            ctx.strokeStyle = "#00fff5";
-            ctx.lineWidth = 3;
-            ctx.stroke();
-
-            ctx.fillStyle = "#ffffff";
+            // Label nama di atas kepala Nadhif
+            ctx.fillStyle = "#00fff5";
             ctx.font = "bold 12px Arial";
             ctx.textAlign = "center";
-            ctx.fillText("Nadhif", player.x + player.width / 2, player.y - 6);
+            ctx.fillText("Nadhif", 0, -player.height / 2 - 4);
+            ctx.restore();
         }
 
-        function draw() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        function drawGoldCoin(x, y, radius) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.fillStyle = "#FFD700";
+            ctx.fill();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = "#FFA500";
+            ctx.stroke();
 
-            drawNadhif();
+            ctx.beginPath();
+            ctx.arc(x, y, radius - 4, 0, Math.PI * 2);
+            ctx.strokeStyle = "#FFF59D";
+            ctx.lineWidth = 1;
+            ctx.stroke();
 
-            ctx.font = "26px Arial";
+            ctx.fillStyle = "#B8860B";
+            ctx.font = "bold 15px Arial";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-
-            items.forEach(item => {
-                let icon = "🪙";
-                if (item.type === "rock") icon = "🪨";
-                if (item.type === "bomb") icon = "💣";
-                ctx.fillText(icon, item.x, item.y);
-            });
-
-            if (gameOver) {
-                ctx.fillStyle = "rgba(0, 0, 0, 0.8)";
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-                
-                ctx.fillStyle = "#ff4757";
-                ctx.font = "bold 26px Arial";
-                ctx.textAlign = "center";
-                ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2 - 35);
-                
-                ctx.fillStyle = "#ffd700";
-                ctx.font = "bold 16px Arial";
-                ctx.fillText(gameOverReason, canvas.width / 2, canvas.height / 2);
-
-                ctx.fillStyle = "#ffffff";
-                ctx.font = "18px Arial";
-                ctx.fillText(`Skor Akhir Nadhif: ${score}`, canvas.width / 2, canvas.height / 2 + 35);
-            }
+            ctx.fillText("$", x, y + 1);
+            ctx.restore();
         }
 
-        function resetGame() {
-            score = 0;
-            lives = 3;
-            items = [];
-            gameOver = false;
-            gameOverReason = "";
-            player.x = canvas.width / 2 - 34;
-            restartBtn.style.display = "none";
-            updateUI();
-        }
-
-        function loop() {
-            update();
-            draw();
-            requestAnimationFrame(loop);
-        }
-
-        setInterval(spawnItem, 750);
-        loop();
-    </script>
-</body>
-</html>
-
+        function drawRock(x, y, radius) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(x - radius, y);
+            ctx.lineTo(x - radius * 0.6, y - radius * 0.85);
