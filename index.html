@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Game Tangkap Koin</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background-color: #1a1a2e;
+            color: #ffffff;
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+            touch-action: none;
+        }
+        #scoreBoard {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        canvas {
+            background-color: #16213e;
+            border: 3px solid #e94560;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(233, 69, 96, 0.5);
+        }
+        #controls {
+            margin-top: 15px;
+            display: flex;
+            gap: 20px;
+        }
+        button {
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            background-color: #e94560;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            user-select: none;
+        }
+        button:active {
+            background-color: #c72c48;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="scoreBoard">Skor: 0 | Nyawa: 3</div>
+    <canvas id="gameCanvas" width="320" height="450"></canvas>
+    
+    <div id="controls">
+        <button id="leftBtn">⬅️ Kiri</button>
+        <button id="rightBtn">Kanan ➡️</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const scoreBoard = document.getElementById("scoreBoard");
+
+        let score = 0;
+        let lives = 3;
+        let gameOver = false;
+
+        // Pemain (Keranjang)
+        const player = {
+            x: canvas.width / 2 - 30,
+            y: canvas.height - 30,
+            width: 60,
+            height: 15,
+            speed: 7,
+            dx: 0
+        };
+
+        // Objek jatuh (Koin & Bom)
+        let items = [];
+
+        function spawnItem() {
+            if (gameOver) return;
+            const isBomb = Math.random() < 0.25; // 25% kemungkinan muncul bom
+            items.push({
+                x: Math.random() * (canvas.width - 20),
+                y: 0,
+                radius: 10,
+                speed: 2 + Math.random() * 2 + (score * 0.05),
+                type: isBomb ? "bomb" : "coin"
+            });
+        }
+
+        // Kontrol Keyboard (PC)
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "ArrowLeft") player.dx = -player.speed;
+            if (e.key === "ArrowRight") player.dx = player.speed;
+        });
+        document.addEventListener("keyup", () => player.dx = 0);
+
+        // Kontrol Tombol Layar (HP)
+        const leftBtn = document.getElementById("leftBtn");
+        const rightBtn = document.getElementById("rightBtn");
+
+        leftBtn.addEventListener("touchstart", (e) => { e.preventDefault(); player.dx = -player.speed; });
+        leftBtn.addEventListener("touchend", () => player.dx = 0);
+        leftBtn.addEventListener("mousedown", () => player.dx = -player.speed);
+        leftBtn.addEventListener("mouseup", () => player.dx = 0);
+
+        rightBtn.addEventListener("touchstart", (e) => { e.preventDefault(); player.dx = player.speed; });
+        rightBtn.addEventListener("touchend", () => player.dx = 0);
+        rightBtn.addEventListener("mousedown", () => player.dx = player.speed);
+        rightBtn.addEventListener("mouseup", () => player.dx = 0);
+
+        function update() {
+            if (gameOver) return;
+
+            // Gerakkan pemain
+            player.x += player.dx;
+            if (player.x < 0) player.x = 0;
+            if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+
+            // Gerakkan koin/bom
+            for (let i = items.length - 1; i >= 0; i--) {
+                let item = items[i];
+                item.y += item.speed;
+
+                // Cek tabrakan dengan pemain
+                if (
+                    item.y + item.radius > player.y &&
+                    item.y - item.radius < player.y + player.height &&
+                    item.x + item.radius > player.x &&
+                    item.x - item.radius < player.x + player.width
+                ) {
+                    if (item.type === "coin") {
+                        score += 10;
+                    } else {
+                        lives -= 1;
+                    }
+                    items.splice(i, 1);
+                    updateUI();
+                    continue;
+                }
+
+                // Hapus jika melewati batas bawah
+                if (item.y - item.radius > canvas.height) {
+                    items.splice(i, 1);
+                }
+            }
+
+            if (lives <= 0) {
+                gameOver = true;
+            }
+        }
+
+        function updateUI() {
+            scoreBoard.innerText = `Skor: ${score} | Nyawa: ${lives}`;
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Gambar pemain
+            ctx.fillStyle = "#0f3460";
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            ctx.strokeStyle = "#00fff5";
+            ctx.strokeRect(player.x, player.y, player.width, player.height);
+
+            // Gambar koin & bom
+            items.forEach(item => {
+                ctx.beginPath();
+                ctx.arc(item.x, item.y, item.radius, 0, Math.PI * 2);
+                ctx.fillStyle = item.type === "coin" ? "#ffd700" : "#ff2e63";
+                ctx.fill();
+                ctx.closePath();
+            });
+
+            // Layar Game Over
+            if (gameOver) {
+                ctx.fillStyle = "rgba(0, 0, 0, 0.75)";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = "#ffffff";
+                ctx.font = "bold 28px Arial";
+                ctx.textAlign = "center";
+                ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2 - 20);
+                ctx.font = "18px Arial";
+                ctx.fillText(`Skor Akhir: ${score}`, canvas.width / 2, canvas.height / 2 + 15);
+                ctx.fillText("Refresh halaman untuk main lagi", canvas.width / 2, canvas.height / 2 + 50);
+            }
+        }
+
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        setInterval(spawnItem, 800);
+        loop();
+    </script>
+</body>
+</html>
