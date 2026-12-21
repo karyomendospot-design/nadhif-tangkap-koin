@@ -34,10 +34,6 @@ let score = 0, lives = 3, gameOver = false, reason = "";
 const nadhifImg = new Image();
 let sprite = null;
 
-// Otomatis mencoba beberapa kemungkinan nama file foto di GitHub
-const fotoList = ["IMG_2154.jpeg", "IMG_2154.png", "IMG_2154.jpg", "IMG_2155.jpeg", "IMG_2155.png", "IMG_2156.jpeg", "IMG_2156.png", "nadhif.png", "nadhif.jpg", "IMG_2153.jpeg"];
-let fotoIndex = 0;
-
 nadhifImg.onload = function() {
   try {
     const tc = document.createElement("canvas");
@@ -53,14 +49,7 @@ nadhifImg.onload = function() {
     sprite = tc;
   } catch (e) { sprite = nadhifImg; }
 };
-
-nadhifImg.onerror = function() {
-  fotoIndex++;
-  if (fotoIndex < fotoList.length) {
-    nadhifImg.src = fotoList[fotoIndex];
-  }
-};
-nadhifImg.src = fotoList[0];
+nadhifImg.src = "photo-output.jpeg";
 
 const player = { x: 118, y: 335, width: 84, height: 110, speed: 7, dx: 0 };
 let items = [];
